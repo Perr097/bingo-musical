@@ -108,7 +108,6 @@ export class FragmentPlayer {
   constructor(container, notify) {
     this.container = container;
     this.notify = notify;
-    this.timer = setInterval(() => this.checkEnd(), 150);
   }
 
   async prepare(clip) {
@@ -204,13 +203,7 @@ export class FragmentPlayer {
   }
 
   checkEnd() {
-    if (this.phase !== 'playing' || !this.clip) return;
-    if (this.player.getCurrentTime() >= this.clip.start + this.clip.duration) {
-      this.finished = true;
-      this.phase = 'ended';
-      this.player.pauseVideo();
-      this.notify('ended', 'Terminó el fragmento.', this.clip);
-    }
+    // La reproducción continúa hasta que el animador pausa o avanza.
   }
 
   play() {
@@ -227,8 +220,8 @@ export class FragmentPlayer {
   }
   advance(seconds) {
     if (!this.ready || !this.clip || !['playing', 'paused'].includes(this.phase) || this.finished) return;
-    const { start, duration } = this.clip;
-    const end = Math.min(this.player.getDuration() || Infinity, start + duration);
+    const { start } = this.clip;
+    const end = this.player.getDuration() || Infinity;
     this.player.seekTo(Math.max(start, Math.min(end - 0.2, this.player.getCurrentTime() + seconds)), true);
   }
   clear() {

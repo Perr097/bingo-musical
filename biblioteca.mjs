@@ -124,4 +124,4 @@ export const catalog = [
   {"id":"origen-122","title":"Latina Foreva","artist":"Karol G","artists":["Karol G"],"year":2025,"genre":"Urbano","video":"BgMU9Vuj17Y"},
   {"id":"origen-123","title":"Despierto amándote","artist":"Miranda!","artists":["Miranda!"],"year":2026,"genre":"Pop","video":"IKClErrHSrs"},
   {"id":"origen-124","title":"Dos Amantes","artist":"Tini & Ulises Bueno","artists":["Tini","Ulises Bueno"],"year":2026,"genre":"Tropical","video":"esJlyvNZ__8"},
-].map(({video, ...song}) => ({ ...song, enabled: true, start: 15, duration: null, media: video ? {id: video, kind: 'manual'} : null }));
+].map(({video, ...song}) => ({ ...song, enabled: true, start: 10, duration: null, media: video ? {id: video, kind: 'manual'} : null }));

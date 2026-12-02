@@ -111,7 +111,7 @@ function prepareSong(id, dedicated = false) {
   player.clear();
   externalOpened = false;
   clip = { id: media?.id, song: id, game: dedicated ? null : game()?.id, round: game()?.active,
-    start: song?.start ?? 0, duration: song?.duration ?? state.duration };
+    start: 10, duration: song?.duration ?? state.duration };
   const prepared = clip;
   const link = $('#music-source');
   link.hidden = !media;
@@ -155,7 +155,7 @@ function control() {
       <p class="status-line">${label}</p>
       <h2 class="song-name" id="now-title">${esc(song?.title || 'Listos para jugar')}</h2>
       ${song ? `<p class="song-artist">${esc(song.artist)}</p>` : '<p class="song-artist">Repartí un cartón por persona.</p>'}
-      <div class="tools">${btn(r.pending ? 'Preparar canción pendiente' : 'Siguiente canción', 'draw', 'primary', r.winners.length === 3 || (!r.pending && countLeft <= 0) ? 'disabled' : '')}
+      <div class="tools">${btn(r.pending ? 'Preparar canción pendiente' : 'Continuar · siguiente canción', 'draw', 'primary', r.winners.length === 3 || (!r.pending && countLeft <= 0) ? 'disabled' : '')}
         ${r.pending ? btn('Omitir pendiente', 'skip') : ''}
         ${state.mode === 'rehearsal' && r.winners.length < 3 && (r.pending || countLeft > 0) ? btn('Simular reproducción', 'simulate-draw') : ''}
         ${r.pending && !hasMedia(findSong(r.pending)) ? btn('Buscar enlace', 'edit-pending') : ''}
@@ -304,8 +304,8 @@ function songEditor() {
       <label class="wide">Artistas individuales<input name="artists" required maxlength="500" value="${esc(song?.artists.join('; '))}"><small>Separalos con punto y coma. Usá el mismo nombre en todas sus colaboraciones. Escribí el nombre completo de cada banda.</small></label>
       <label>Año de la versión<input name="year" type="number" min="1990" max="2026" required value="${song?.year ?? ''}"></label>
       <label>Género<select name="genre">${GENRES.map(genre => option(genre, genre, song?.genre)).join('')}</select></label>
-      <label>Segundo de inicio<input name="start" type="number" min="0" max="1800" required value="${song?.start ?? 15}"></label>
-      <label>Duración (s)<input name="duration" type="number" min="1" max="600" value="${song?.duration ?? ''}" placeholder="General: ${state.duration} s"></label>
+      <label>Segundo de inicio<input name="start" type="number" min="0" max="1800" required value="${song?.start ?? 10}"></label>
+      <label>Duración estimada (s)<input name="duration" type="number" min="1" max="600" value="${song?.duration ?? ''}" placeholder="Solo para estimar: ${state.duration} s"></label>
       <label class="wide">URL o ID de YouTube<input name="media" value="${linked ? videoUrl(linked.id) : ''}" autocomplete="off" spellcheck="false"></label>
       <label class="check wide"><input name="enabled" type="checkbox" ${song?.enabled !== false ? 'checked' : ''}> Usar en futuros cartones</label>
     </div><div class="tools">${formBtn('Guardar canción')}${song ? btn('Eliminar canción', 'remove-song', 'danger') : ''}</div></form>
@@ -356,7 +356,7 @@ function settings() {
   <form data-form="key"><label>Clave de YouTube Data API v3<input name="key" type="password" placeholder="${key ? 'Clave configurada en esta sesión' : 'Pegar clave restringida a este sitio'}" maxlength="160" autocomplete="off" spellcheck="false"></label>
     <div class="tools action-margin">${formBtn('Guardar clave', 'outline')}${key ? btn('Quitar clave', 'clear-key') : ''}</div></form>
   <p class="dim">Los enlaces guardados se reproducen sin clave. Para buscar, habilitá YouTube Data API v3 y restringí la clave al dominio del juego. Se conserva en esta pestaña.</p>
-  <form data-form="duration" class="fields"><label class="compact">Duración general (s)<input name="duration" type="number" min="1" max="600" required value="${state.duration}"></label>${formBtn('Guardar duración', 'outline')}</form>
+  <form data-form="duration" class="fields"><label class="compact">Duración estimada por canción (s)<input name="duration" type="number" min="1" max="600" required value="${state.duration}"></label>${formBtn('Guardar duración', 'outline')}</form>
   <p><a href="./piloto.html" target="bingo-pilot" rel="noopener">Piloto de cinco canciones</a> · <a href="./privacidad.html">Privacidad</a></p></section>
   <section class="panel"><h2>Ensayo</h2><p>Practicá con los mismos cartones o generá un lote de ensayo. Los resultados del ensayo quedan separados de la partida real.</p>
   <div class="tools">${btn(state.mode === 'rehearsal' ? 'Volver a la partida real' : state.rehearsal ? 'Continuar ensayo' : 'Ensayar con el lote real', 'mode', 'outline', !state.live && !state.rehearsal ? 'disabled' : '')}</div>
