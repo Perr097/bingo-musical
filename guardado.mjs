@@ -1,5 +1,6 @@
 import { analyzeCard, artistKeys, balanceTargets, decade, freshRound, normalize, prizeStatus, songKey, validSong } from './juego.mjs';
 import { currentMedia } from './youtube.mjs';
+import { printDesign } from './cartones.mjs';
 
 export const STORAGE = 'bingo-musical-v1';
 export const BACKUP = `${STORAGE}-anterior`;
@@ -90,11 +91,13 @@ export function decode(raw) {
   validateGame(data.live, false);
   validateGame(data.rehearsal, true);
   if (data.mode === 'rehearsal' && !data.rehearsal) fail();
-  return { version: 1, revision: data.revision, duration: data.duration, mode: data.mode, library: sanitizeLibrary(data.library), live: data.live, rehearsal: data.rehearsal };
+  const design = typeof data.printDesign?.useBirthdayPhoto === 'boolean' ? data.printDesign : undefined;
+  return { version: 1, revision: data.revision, duration: data.duration, mode: data.mode, library: sanitizeLibrary(data.library),
+    printDesign: printDesign(design), live: data.live, rehearsal: data.rehearsal };
 }
 
 export function initialStore(library) {
-  return { version: 1, revision: 0, duration: 45, mode: 'live', library: sanitizeLibrary(library), live: null, rehearsal: null };
+  return { version: 1, revision: 0, duration: 45, mode: 'live', library: sanitizeLibrary(library), printDesign: printDesign(), live: null, rehearsal: null };
 }
 
 export function loadStore(storage, library) {

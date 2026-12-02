@@ -1,5 +1,5 @@
 import { catalog } from './biblioteca.mjs';
-import { esc, pad, renderSheets } from './cartones.mjs';
+import { BIRTHDAY_PHOTO_URL, esc, MAX_PORTRAIT_LENGTH, pad, PORTRAIT_POSITIONS, PORTRAIT_PREFIX, PRINT_THEMES, renderSheets } from './cartones.mjs';
 import { analyzeCard, claimPrize, createGame, drawNext, freshRound, GENRES, normalize, prizeStatus, recordDraw, redoSkipped, simulate, songKey, undoDraw, validSong } from './juego.mjs';
 import { decode, loadStore, rehearsalFrom, sanitizeLibrary, STORAGE, TV, writeStore } from './guardado.mjs';
 import { currentMedia, findVideos, FragmentPlayer, videoId, videoUrl } from './youtube.mjs';
@@ -18,6 +18,8 @@ let view = 'control', checkedCard = 0, firstPrint = 1, lastPrint = Infinity, fil
 let tvReveal = false, tvEvent = '', clip = null, mediaState = 'idle', externalOpened = false, simulation = '';
 let lookup = null, lookupToken = 0, libraryTask = false, wheelOpen = false, hostWakeLock = null;
 let staleTab = false;
+let portraitRequest = 0;
+let portraitPreview = { data: null, url: '' };
 const attempted = new Set();
 
 const game = () => state[state.mode];
@@ -200,18 +202,93 @@ function validation() {
     ${result.eligible.length > 1 ? `<p class="status-line">Empate en la canción ${result.turn}. Elegí entre ${result.eligible.map(pad).join(', ')}.</p>` : ''}</section>${details}`;
 }
 
+function portraitSource(data) {
+  if (portraitPreview.data === data) return portraitPreview.url;
+  if (portraitPreview.url) URL.revokeObjectURL(portraitPreview.url);
+  const bytes = data ? Uint8Array.from(atob(data.slice(PORTRAIT_PREFIX.length)), letter => letter.charCodeAt(0)) : null;
+  portraitPreview = { data, url: bytes ? URL.createObjectURL(new Blob([bytes], { type: 'image/jpeg' })) : '' };
+  return portraitPreview.url;
+}
+
+function designPanel() {
+  const { theme, portrait, position, useBirthdayPhoto } = state.printDesign;
+  const birthdayPhoto = useBirthdayPhoto && !portrait;
+  const photo = birthdayPhoto ? BIRTHDAY_PHOTO_URL : portraitSource(portrait);
+  const palettes = Object.entries(PRINT_THEMES).map(([id, name]) => btn(`<span class="palette-swatch" data-palette="${id}" aria-hidden="true"></span>${name}`, 'print-theme', 'outline palette-choice', `data-theme="${id}" aria-pressed="${theme === id}"`)).join('');
+  return `<section class="panel print-options" aria-labelledby="print-options-title"><h2 id="print-options-title">Diseño de los cartones</h2>
+    <div class="tools" role="group" aria-label="Colores">${palettes}</div>
+    <div class="fields print-photo-fields">
+      ${photo ? `<img class="print-photo-preview${birthdayPhoto ? ' print-photo-birthday' : ''}" src="${esc(photo)}" data-position="${position}" alt="Vista previa de la foto">` : ''}
+      <label class="grow">Foto para el costado<input id="print-photo" type="file" accept="image/*" aria-describedby="photo-help"></label>
+      ${portrait ? `<label class="compact">Encuadre<select id="print-position">${Object.entries(PORTRAIT_POSITIONS).map(([id, label]) => option(label, id, position)).join('')}</select></label>` : ''}
+      ${photo ? btn('Quitar foto', 'remove-portrait') : ''}
+      ${birthdayPhoto ? '' : btn('Usar foto del cumple', 'restore-portrait')}
+    </div>
+    <small id="photo-help">Las fotos que cargues se guardan en este navegador y se incluyen en el respaldo JSON.</small>
+  </section>`;
+}
+
 function cards() {
   const g = game();
-  if (!g) return `<section class="hero"><h1>Cartones PDF</h1></section>${noGame()}`;
+  const design = designPanel();
+  if (!g) return `<section class="hero no-print"><h1>Cartones PDF</h1></section><div class="no-print">${design}${noGame()}</div>`;
   const max = g.plans.at(-1).cards.at(-1).number;
   const end = Math.min(lastPrint, max);
   return `<div class="no-print"><section class="hero"><h1>Cartones PDF</h1><p>Código del lote ${esc(g.code)} · Dos cartones por hoja A4</p></section>
-    <section class="panel"><div class="tools">${btn('Todos los cartones', 'print-range', 'outline', `data-first="1" data-last="${max}"`)}
+    ${design}<section class="panel"><div class="tools">${btn('Todos los cartones', 'print-range', 'outline', `data-first="1" data-last="${max}"`)}
       ${g.plans.map((p, i) => btn(`Partida ${i + 1}`, 'print-range', 'outline', `data-first="${p.cards[0].number}" data-last="${p.cards.at(-1).number}"`)).join('')}</div>
       <form data-form="print" class="fields"><label class="compact">Desde<input name="first" type="number" required min="1" max="${max}" value="${firstPrint}"></label>
       <label class="compact">Hasta<input name="last" type="number" required min="1" max="${max}" value="${end}"></label>${formBtn('Exportar PDF / imprimir')}</form>
-      <p class="dim">En el diálogo de impresión elegí Guardar como PDF. Usá A4, escala 100 % y desactivá los encabezados y pies del navegador.</p></section></div>
-    <div class="sheets">${renderSheets(g, firstPrint, end)}</div>`;
+      <p class="dim">En el diálogo de impresión elegí Guardar como PDF. Usá A4 y escala 100 %. Activá los gráficos de fondo y desactivá los encabezados y pies del navegador.</p></section></div>
+    <div class="sheets">${renderSheets(g, firstPrint, end, state.printDesign, portraitSource(state.printDesign.portrait))}</div>`;
+}
+
+async function resizePortrait(file) {
+  if (!file.size || file.size > 25 * 1024 * 1024 || file.type === 'image/svg+xml') {
+    throw new Error('Elegí una foto JPG, PNG o WebP de hasta 25 MB.');
+  }
+  const url = URL.createObjectURL(file);
+  try {
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    const scale = Math.min(1, 600 / Math.max(image.naturalWidth, image.naturalHeight));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+    canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+    const context = canvas.getContext('2d');
+    context.fillStyle = '#fff';
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    for (const quality of [0.85, 0.72, 0.6]) {
+      const result = canvas.toDataURL('image/jpeg', quality);
+      if (result.startsWith(PORTRAIT_PREFIX) && result.length <= MAX_PORTRAIT_LENGTH) return result;
+    }
+  } catch { /* La foto puede estar dañada o usar un formato que el navegador no admite. */ }
+  finally { URL.revokeObjectURL(url); }
+  throw new Error('No pude abrir esta foto. Probá con un archivo JPG, PNG o WebP.');
+}
+
+async function changePortrait(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const request = ++portraitRequest;
+  input.value = '';
+  let portrait;
+  try { portrait = await resizePortrait(file); }
+  catch (error) { if (request === portraitRequest) throw error; else return; }
+  if (request !== portraitRequest) return;
+  commit(next => { Object.assign(next.printDesign, { portrait, position: 'center', useBirthdayPhoto: false }); });
+  if (view === 'cartones') render();
+  notice('Foto guardada para los cartones.');
+}
+
+function setBirthdayPhoto(useBirthdayPhoto) {
+  portraitRequest++;
+  commit(next => { Object.assign(next.printDesign, { portrait: null, position: 'center', useBirthdayPhoto }); });
+  portraitSource(null);
+  render();
+  $('#print-photo')?.focus({ preventScroll: true });
 }
 
 function songEditor() {
@@ -471,6 +548,7 @@ async function restoreBackup(form) {
   const data = decode(await file.text());
   if (!window.confirm('¿Restaurar este respaldo y reemplazar la biblioteca y las partidas visibles?')) return;
   libraryTask = false;
+  portraitRequest++;
   commit(next => Object.assign(next, data));
   resetSession();
   setView('control');
@@ -535,6 +613,15 @@ const actions = {
     tvEvent = ''; render();
   },
   'print-range': button => { firstPrint = +button.dataset.first; lastPrint = +button.dataset.last; render(); },
+  'print-theme': button => {
+    const theme = button.dataset.theme;
+    if (!Object.hasOwn(PRINT_THEMES, theme) || theme === state.printDesign.theme) return;
+    commit(next => { next.printDesign.theme = theme; });
+    render();
+    $(`[data-theme="${theme}"]`)?.focus({ preventScroll: true });
+  },
+  'remove-portrait': () => setBirthdayPhoto(false),
+  'restore-portrait': () => setBirthdayPhoto(true),
   'new-song': () => editSong(''),
   'edit-song': button => editSong(button.dataset.song),
   'edit-pending': () => editSong(round().pending),
@@ -602,10 +689,16 @@ const forms = {
   restore: restoreBackup,
   song: saveSong,
   filter: form => { filter = new FormData(form).get('filter'); render(); },
-  print: form => {
+  print: async form => {
     const data = new FormData(form), first = +data.get('first'), last = +data.get('last');
     if (last < first) throw new Error('El último cartón debe ser mayor o igual al primero.');
-    firstPrint = first; lastPrint = last; render(); window.print();
+    firstPrint = first; lastPrint = last; render();
+    const image = $('.paper-portrait');
+    if (image) {
+      try { await image.decode(); }
+      catch { throw new Error('No pude preparar la foto para imprimir. Volvé a cargarla o quitála del diseño.'); }
+    }
+    window.print();
   },
   validate: form => { checkedCard = +new FormData(form).get('number'); render(); $('[name=player]')?.focus(); },
   claim: form => {
@@ -643,6 +736,17 @@ document.addEventListener('submit', event => {
   if (!form.dataset.form) return;
   event.preventDefault();
   run(forms[form.dataset.form], form);
+});
+
+document.addEventListener('change', event => {
+  const input = event.target;
+  if (input.id === 'print-photo') run(changePortrait, input);
+  if (input.id === 'print-position') run(select => {
+    const position = select.value;
+    if (!Object.hasOwn(PORTRAIT_POSITIONS, position)) return;
+    commit(next => { next.printDesign.position = position; });
+    for (const image of document.querySelectorAll('.print-photo-preview, .paper-portrait')) image.dataset.position = position;
+  }, input);
 });
 
 async function keepAwake() {
