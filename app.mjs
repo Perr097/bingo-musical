@@ -16,6 +16,7 @@ const initial = loadStore(window.localStorage, catalog);
 let state = initial.state, saved = initial.raw, recovery = initial.recovery;
 let view = 'control', checkedCard = 0, firstPrint = 1, lastPrint = Infinity, filter = '', editId = null;
 let tvReveal = false, tvEvent = '', clip = null, mediaState = 'idle', externalOpened = false, simulation = '';
+let autoplayUnlocked = false;
 let lookup = null, lookupToken = 0, libraryTask = false, wheelOpen = false, hostWakeLock = null;
 let staleTab = false;
 let portraitRequest = 0;
@@ -78,6 +79,7 @@ function reportMedia(phase, message, loaded) {
   $('#music-status').textContent = message;
   $('#music-status').dataset.state = phase;
   $('#retry-player').hidden = phase !== 'error';
+  $('#unlock-autoplay').hidden = !['blocked', 'ready'].includes(phase) || autoplayUnlocked;
   $('#external').hidden = !pendingClip() || !externalOpened;
   for (const name of ['play', 'pause', 'repeat', 'advance']) {
     $(`[data-action=${name}]`).disabled = ['loading', 'error', 'idle', 'missing'].includes(phase) || (name === 'advance' && !['playing', 'paused'].includes(phase));
@@ -591,6 +593,12 @@ const actions = {
     render();
   },
   play: () => player.play(),
+  'unlock-autoplay': () => {
+    autoplayUnlocked = true;
+    player.play();
+    notice('Audio automático activado para esta pestaña.');
+    reportMedia(mediaState, $('#music-status').textContent, clip);
+  },
   pause: () => player.pause(),
   repeat: () => player.repeat(),
   advance: () => player.advance(5),

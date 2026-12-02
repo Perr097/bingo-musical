@@ -128,7 +128,9 @@ export class FragmentPlayer {
         this.notify('error', 'YouTube no confirmó el fragmento. Volvé a prepararlo o elegí otro enlace.', clip);
       }
     }, 14000);
-    this.player.cueVideoById({ videoId: clip.id, startSeconds: clip.start });
+    // loadVideoById carga el fragmento y le pide a YouTube que lo reproduzca
+    // de inmediato. Si el navegador lo permite, evita una segunda interacción.
+    this.player.loadVideoById({ videoId: clip.id, startSeconds: clip.start });
     if (this.player.getPlayerState() === 5) this.changed({ data: 5, target: this.player });
   }
 
@@ -140,7 +142,7 @@ export class FragmentPlayer {
     frame.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
     frame.allowFullscreen = true;
     frame.referrerPolicy = 'strict-origin-when-cross-origin';
-    frame.src = `https://www.youtube.com/embed/${id}?${new URLSearchParams({ enablejsapi: '1', origin: location.origin, playsinline: '1', rel: '0' })}`;
+    frame.src = `https://www.youtube.com/embed/${id}?${new URLSearchParams({ autoplay: '1', enablejsapi: '1', origin: location.origin, playsinline: '1', rel: '0' })}`;
     this.container.replaceChildren(frame);
     await new Promise((resolve, reject) => {
       const timeout = setTimeout(() => {
@@ -170,7 +172,7 @@ export class FragmentPlayer {
     if (data === 5 && this.phase === 'loading') {
       clearTimeout(this.cueTimeout);
       this.phase = 'ready';
-      this.notify('ready', 'Fragmento preparado. Iniciando reproducción…', clip);
+      this.notify('ready', 'Intentando iniciar reproducción automática…', clip);
       // El sorteo ya nació de una acción del animador. Intentamos iniciar el
       // fragmento en cuanto YouTube terminó de cargarlo, sin exigir otro clic.
       // Si el navegador aplica su política de autoplay, onAutoplayBlocked deja
