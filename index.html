@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="theme-color" content="#161430">
+  <meta name="description" content="Bingo Musical con cartones impresos, fragmentos de YouTube y ruleta de premios.">
+  <title>Bingo Musical</title>
+  <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./estilo.css">
+  <link rel="stylesheet" href="./ruleta.css">
+</head>
+<body>
+  <header class="top">
+    <div class="shell top-inner">
+      <a href="./" class="brand" aria-label="Inicio de Bingo Musical"><span class="brand-icon" aria-hidden="true">♫</span><span>BINGO<span class="brand-accent">MUSICAL</span></span></a>
+      <div class="tools">
+        <span id="save-status" class="save-status" role="status"></span>
+        <a class="btn outline" href="./tv.html" target="bingo-tv" rel="noopener">Pantalla TV</a>
+        <button class="btn outline" data-action="fullscreen" type="button">Pantalla completa</button>
+      </div>
+    </div>
+  </header>
+  <div class="shell workspace">
+    <nav id="nav" class="tabs" aria-label="Secciones del animador">
+      <button data-view="control">Panel del animador</button>
+      <button data-view="validar">Validar cartón</button>
+      <button data-view="cartones">Cartones PDF</button>
+      <button data-view="biblioteca">Biblioteca</button>
+      <button data-view="ajustes">Ajustes</button>
+    </nav>
+    <p id="notice" class="notice" role="status" hidden></p>
+    <main>
+      <div id="view"></div>
+      <section id="music" class="panel music" aria-labelledby="music-title" hidden>
+        <div class="panel-head"><h2 id="music-title">Reproductor de YouTube</h2><a id="music-source" target="_blank" rel="noopener" hidden>Abrir en YouTube</a></div>
+        <p id="music-status" role="status"></p>
+        <div id="embed"></div>
+        <div class="tools transport">
+          <button class="btn primary" data-action="play">Reproducir</button>
+          <button class="btn outline" data-action="pause">Pausar</button>
+          <button class="btn outline" data-action="repeat">Repetir fragmento</button>
+          <button class="btn outline" data-action="advance">Adelantar 5 s</button>
+          <button id="external" class="btn outline" data-action="external" hidden>Confirmar reproducción externa</button>
+          <button id="retry-player" class="btn outline" data-action="retry" hidden>Volver a preparar</button>
+        </div>
+      </section>
+    </main>
+  </div>
+  <div class="roulette-dialog" role="dialog" aria-modal="true" aria-labelledby="roulette-title" hidden></div>
+  <noscript>Activá JavaScript en el navegador para usar Bingo Musical.</noscript>
+  <script type="module" src="./app.mjs"></script>
+</body>
+</html>

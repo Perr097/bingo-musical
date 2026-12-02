@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>Piloto de YouTube · Bingo Musical</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { max-width: 48rem; margin: 2rem auto; padding: 0 1rem; font: 1rem/1.5 system-ui, sans-serif; background: #17132a; color: #f7efff; }
+    button, input, select { font: inherit; padding: .5rem; }
+    label { display: inline-block; margin: .25rem 0; }
+    input { width: 5rem; }
+    #player { background: #080711; aspect-ratio: 16/9; min-height: 200px; min-width: 200px; }
+    #player iframe { width: 100%; height: 100%; border: 0; display: block; }
+    a { color: #a9f9ef; }
+  </style>
+</head>
+<body>
+  <h1>Piloto de YouTube</h1>
+  <label>Canción <select id="song"></select></label>
+  <div>
+    <label>Inicio (s) <input id="start" type="number" value="10" min="0" max="600" required></label>
+    <label>Duración (s) <input id="duration" type="number" value="12" min="1" max="600" required></label>
+    <button id="load">Preparar</button>
+    <a id="source" target="_blank" rel="noopener">Abrir en YouTube</a>
+  </div>
+  <p id="status" role="status">Elegí una canción y tocá Preparar.</p>
+  <p>
+    <button id="play">Reproducir</button> <button id="pause">Pausar</button> <button id="repeat">Repetir</button>
+    <button id="advance">Adelantar 5 s</button> <button id="next">Siguiente</button>
+    <button id="reference">Video de diagnóstico de Google</button>
+  </p>
+  <div id="player"></div>
+  <script type="module">
+    import { FragmentPlayer, videoUrl } from './youtube.mjs';
+    import { pilot } from './piloto.mjs';
+    const $ = id => document.getElementById(id);
+    const status = $('status');
+    const player = new FragmentPlayer($('player'), (state, message) => {
+      status.dataset.state = state;
+      status.textContent = message;
+    });
+    pilot.forEach((song, index) => $('song').add(new Option(`${song.title} · ${song.artist}`, index)));
+    const updateLink = () => { $('source').href = videoUrl(pilot[$('song').selectedIndex].video); };
+    const load = () => {
+      if (!$('start').reportValidity() || !$('duration').reportValidity()) return;
+      const song = pilot[$('song').selectedIndex];
+      player.prepare({ id: song.video, start: +$('start').value, duration: +$('duration').value })
+        .catch(error => { status.dataset.state = 'error'; status.textContent = error.message; });
+    };
+    $('song').onchange = () => { updateLink(); load(); };
+    $('load').onclick = load;
+    $('play').onclick = () => player.play();
+    $('pause').onclick = () => player.pause();
+    $('repeat').onclick = () => player.repeat();
+    $('advance').onclick = () => player.advance(5);
+    $('next').onclick = () => { $('song').selectedIndex = ($('song').selectedIndex + 1) % pilot.length; updateLink(); load(); };
+    $('reference').onclick = () => player.prepare({ id: 'M7lc1UVf-VE', start: 10, duration: 12 })
+      .catch(error => { status.dataset.state = 'error'; status.textContent = error.message; });
+    updateLink();
+  </script>
+</body>
+</html>

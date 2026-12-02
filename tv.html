@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pantalla TV · Bingo Musical</title>
+  <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./estilo.css">
+</head>
+<body class="tv">
+  <main class="shell">
+    <div class="brand" aria-label="Bingo Musical"><span class="brand-icon" aria-hidden="true">♫</span><span>BINGO<span class="brand-accent">MUSICAL</span></span></div>
+    <div id="screen" aria-live="polite"></div>
+    <div><button id="fullscreen" type="button" class="btn outline">Pantalla completa</button></div>
+  </main>
+  <script type="module">
+    import { TV } from './guardado.mjs';
+    import { esc } from './cartones.mjs';
+    const $ = selector => document.querySelector(selector);
+    const labels = ['1.ª línea', '2.ª línea', 'Bingo'];
+    function render() {
+      let state = null;
+      try { state = JSON.parse(localStorage.getItem(TV)); } catch { /* Espera al panel del animador. */ }
+      $('#screen').innerHTML = state ? `
+        <p class="counter">${esc(state.name)} · Partida ${state.round}${state.rehearsal ? ' · Ensayo' : ''}</p>
+        <h1>${esc(state.event || state.title || state.status)}</h1>
+        <p class="song-artist">${esc(state.event ? '' : state.artist || '')}</p>
+        <p>${state.turn} ${state.turn === 1 ? 'canción reproducida' : 'canciones reproducidas'}</p>
+        <div class="prizes">${labels.map((label, i) => `<span>${label} ${state.prizes[i] ? `· Cartón ${esc(state.prizes[i].card)}${state.prizes[i].prize ? ` · Premio ${state.prizes[i].prize}` : ''}` : '· Pendiente'}</span>`).join('')}</div>`
+        : '<h1>Listos para jugar</h1><p>Esperando al panel del animador.</p>';
+    }
+    window.addEventListener('storage', event => { if (event.key === TV || event.key === null) render(); });
+    const button = $('#fullscreen');
+    button.hidden = !document.documentElement.requestFullscreen;
+    button.onclick = () => document.documentElement.requestFullscreen().catch(() => { button.textContent = 'Usá la pantalla completa del navegador'; });
+    render();
+  </script>
+</body>
+</html>
