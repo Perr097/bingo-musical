@@ -170,7 +170,12 @@ export class FragmentPlayer {
     if (data === 5 && this.phase === 'loading') {
       clearTimeout(this.cueTimeout);
       this.phase = 'ready';
-      this.notify('ready', 'Fragmento preparado. Tocá Reproducir.', clip);
+      this.notify('ready', 'Fragmento preparado. Iniciando reproducción…', clip);
+      // El sorteo ya nació de una acción del animador. Intentamos iniciar el
+      // fragmento en cuanto YouTube terminó de cargarlo, sin exigir otro clic.
+      // Si el navegador aplica su política de autoplay, onAutoplayBlocked deja
+      // disponible el botón Reproducir como respaldo.
+      target.playVideo();
     } else if (data === 1) {
       clearTimeout(this.cueTimeout);
       const duration = target.getDuration();
